@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Campos "enum" são String porque SQLite não tem enum nativo.
+// Valores válidos ficam em src/domain/types.ts e são validados com Zod.
+
+model Contact {
+  id          String    @id @default(cuid())
+  displayName String
+  profiles    Profile[]
+  createdAt   DateTime  @default(now())
+}
+
+model Profile {
+  id           String             @id @default(cuid())
+  contactId    String
+  contact      Contact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  name         String
+  relation     String // TITULAR | DEPENDENTE
+  ageGroup     String
+  neighborhood String
+  cep          String?
+  messages     Message[]
+  cases        Case[]
+  items        HealthRecordItem[]
+  createdAt    DateTime           @default(now())
+}
+
+model Message {
+  id              String   @id @default(cuid())
+  profileId       String
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  clientMessageId String?
+  author          String // CIDADAO | AGENTE | CHECKIN | EQUIPE | CAMPANHA
+  text            String
+  mediaType       String? // IMAGE | AUDIO
+  mediaPath       String?
+  priority        String? // VERMELHO | AMARELO | VERDE
+  createdAt       DateTime @default(now())
+
+  @@unique([profileId, clientMessageId])
+  @@index([profileId, createdAt])
+}
+
+model Case {
+  id              String   @id @default(cuid())
+  profileId       String
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  priority        String // VERMELHO | AMARELO | VERDE
+  priorityRank    Int // 0 vermelho, 1 amarelo, 2 verde
+  status          String   @default("ABERTO") // ABERTO | EM_ACOMPANHAMENTO | RESOLVIDO
+  summary         String
+  neighborhood    String
+  lat             Float?
+  lng             Float?
+  sourceMessageId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([priorityRank, createdAt])
+  @@index([profileId, status])
+}
+
+model HealthRecordItem {
+  id             String   @id @default(cuid())
+  profileId      String
+  profile        Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  kind           String // CONDICAO_SINTOMA | MEDICAMENTO_CUIDADO
+  label          String
+  fromImage      Boolean  @default(false)
+  lastReportedAt DateTime @default(now())
+
+  @@unique([profileId, kind, label])
+}
+
+model Facility {
+  id           String          @id @default(cuid())
+  cnesCode     Int             @unique
+  name         String
+  type         String // UBS | UPA | HOSPITAL | CAPS | FARMACIA | OUTRO
+  address      String
+  neighborhood String
+  cep          String?
+  city         String
+  lat          Float
+  lng          Float
+  isPublic     Boolean
+  status       FacilityStatus?
+}
+
+model FacilityStatus {
+  facilityId String   @id
+  facility   Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  status     String   @default("SEM_INFO") // DISPONIVEL | ATENCAO | SEM_INFO
+  note       String?
+  updatedAt  DateTime @updatedAt
+}
+
+model Campaign {
+  id                 String   @id @default(cuid())
+  theme              String
+  message            String
+  targetNeighborhood String?
+  createdAt          DateTime @default(now())
+}
+
+model GeocodeCache {
+  query     String   @id
+  lat       Float
+  lng       Float
+  updatedAt DateTime @updatedAt
+}

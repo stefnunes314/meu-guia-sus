@@ -1,0 +1,25 @@
+# Dependências e builds
+node_modules
+dist
+*.tsbuildinfo
+
+# Segredos e configuração local (o modelo versionado é o .env.example)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Banco local e uploads
+*.db
+*.db-journal
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep
+
+# Sistema e editores
+.DS_Store
+.idea
+.vscode
+
+# Ferramentas de agente de IA (não fazem parte do produto)
+.agents/
+.kiro/skills/
