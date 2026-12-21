@@ -17,6 +17,7 @@ describe("front-end em outro domínio (CORS)", () => {
     const res = await request(app()).get("/api/health").set("Origin", FRONT);
     expect(res.headers["access-control-allow-origin"]).toBe(FRONT);
     expect(res.headers["access-control-allow-credentials"]).toBe("true");
+    expect(res.headers["cross-origin-resource-policy"]).toBe("cross-origin");
   });
   it("responde à pré-verificação (preflight) do navegador para POST com JSON", async () => {
     const res = await request(app()).options("/api/profiles").set("Origin", FRONT)

@@ -43,9 +43,10 @@ export function createApp(deps: AppDeps) {
   if (config.isProduction) app.set("trust proxy", 1);
   const auth = deps.auth ?? createAuthDeps(deps.prisma);
   const contacts = deps.contacts ?? createContactDeps();
-  app.use(helmet({ contentSecurityPolicy: false }));
   // Front-end publicado em outro domínio (ex.: HostGator). O de desenvolvimento usa o proxy do Vite e não precisa disso.
   const origins = deps.frontendOrigins ?? [...config.frontendOrigins, ...(config.isProduction ? [] : ["http://localhost:5173"])];
+  // Com front em outro domínio, as respostas da API precisam poder ser usadas por ele (o CORS continua decidindo quem lê).
+  app.use(helmet({ contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: origins.length ? "cross-origin" : "same-origin" } }));
   app.use("/api", cors({ origin: origins, credentials: true }));
   app.use("/api", originGuard(origins));
   app.use(express.json({ limit: "100kb" }));
