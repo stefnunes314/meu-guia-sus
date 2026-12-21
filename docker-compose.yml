@@ -1,0 +1,60 @@
+# Subir: make docker-up   (usa config/.env para as variáveis)
+# Detalhes: DOCKER.md
+name: meu-guia-sus
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        # O ID do cliente do Google (público) é embutido no front durante o build.
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    image: meu-guia-sus:latest
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3001}:3001"
+    # Segredos e chaves (GEMINI_API_KEY, GOOGLE_CLIENT_ID, SESSION_SECRET...) vêm do config/.env.
+    env_file:
+      - config/.env
+    # O que está aqui vale mais que o config/.env.
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL em config/.env (Supabase ou Postgres)}
+      DIRECT_URL: ${DIRECT_URL:-${DATABASE_URL}}
+      # Em produção, atrás de HTTPS, deixe true. Para testar em http://localhost, false.
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Sem SESSION_SECRET o servidor se recusa a subir em produção.
+      SESSION_SECRET: ${SESSION_SECRET:?defina SESSION_SECRET em config/.env (openssl rand -hex 32)}
+    # Logs rotacionados: evita encher o disco em uma execução longa.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # A imagem já traz o HEALTHCHECK; o compose reinicia o contêiner se ele ficar "unhealthy" quando usado com orquestrador.
+    stop_grace_period: 15s
+
+  # PostgreSQL local para desenvolver e rodar os testes sem Supabase. Só sobe com: make db-up
+  db:
+    profiles: ["local-db"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: meu_guia
+    ports:
+      # Só na sua máquina (127.0.0.1). A porta 5433 evita conflito com um Postgres que você já tenha.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d meu_guia"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
+    name: meu-guia-sus-pgdata

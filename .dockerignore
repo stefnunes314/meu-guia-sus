@@ -1,0 +1,23 @@
+# Nada disso entra na imagem: segredos, dependências e lixo de desenvolvimento.
+.git
+.gitignore
+node_modules
+**/node_modules
+**/dist
+
+# Segredos e configuração local (o contêiner recebe as variáveis por ambiente)
+config/.env
+config/.env.*
+!config/.env.example
+
+
+# Ferramentas e documentos que a aplicação não usa
+.kiro
+.agents
+.DS_Store
+**/.DS_Store
+*.md
+Makefile
+docker-compose*.yml
+Dockerfile
+.dockerignore

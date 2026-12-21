@@ -1,0 +1,140 @@
+// Banco: PostgreSQL (Supabase em produção, contêiner local em desenvolvimento e testes).
+//
+// - DATABASE_URL: conexão usada pela aplicação (no Supabase, o pooler na porta 6543).
+// - DIRECT_URL:   conexão direta (porta 5432), usada só pelas migrações. O pooler em modo transação não serve para migrar.
+//
+// Convenções: tabelas e colunas em snake_case no banco (@@map/@map) e camelCase no código; ids UUID gerados pelo banco;
+// datas em TIMESTAMPTZ. Campos "enum" são texto, com CHECK na migração e validação com Zod em src/domain/types.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+/// Conta Google. Só guardamos o necessário para identificar a pessoa e ligar aos perfis dela.
+model User {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  googleSub String   @unique @map("google_sub") // identificador estável do Google (o e-mail pode mudar)
+  email     String
+  name      String
+  picture   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  contact   Contact?
+
+  @@map("users")
+}
+
+/// Dona dos perfis. Antes do login é anônima (identificada por cookie); ao entrar com o Google passa a ter `userId`.
+model Contact {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  displayName String    @map("display_name")
+  userId      String?   @unique @map("user_id") @db.Uuid
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  profiles    Profile[]
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("contacts")
+}
+
+model Profile {
+  id           String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contactId    String             @map("contact_id") @db.Uuid
+  contact      Contact            @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  name         String
+  relation     String // TITULAR | DEPENDENTE
+  bond         String? // rótulo de vínculo para exibição, ex.: "Mãe"
+  ageGroup     String             @map("age_group")
+  neighborhood String
+  cep          String?
+  messages     Message[]
+  cases        Case[]
+  items        HealthRecordItem[]
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([contactId])
+  @@map("profiles")
+}
+
+model Message {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId       String   @map("profile_id") @db.Uuid
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  /// Chave de idempotência enviada pelo navegador. Única por perfil: repetir o envio devolve o resultado salvo.
+  clientMessageId String?  @map("client_message_id")
+  author          String // CIDADAO | AGENTE
+  text            String
+  priority        String? // VERMELHO | AMARELO | VERDE
+  serviceType     String?  @map("service_type") // UBS | UPA | CAPS | VACINAS_REMEDIOS: unidade indicada (vira o botão "ver no mapa")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([profileId, clientMessageId])
+  @@index([profileId, createdAt])
+  @@map("messages")
+}
+
+model Case {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId       String   @map("profile_id") @db.Uuid
+  profile         Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  priority        String // VERMELHO | AMARELO | VERDE
+  priorityRank    Int      @map("priority_rank") // 0 vermelho, 1 amarelo, 2 verde
+  status          String   @default("ABERTO") // ABERTO | EM_ACOMPANHAMENTO | RESOLVIDO
+  summary         String
+  neighborhood    String
+  sourceMessageId String?  @map("source_message_id") @db.Uuid
+  reportedAt      DateTime @default(now()) @map("reported_at") @db.Timestamptz(6) // último relato que alimentou o caso; a fila ordena por ele
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([priorityRank, reportedAt])
+  @@index([profileId, status])
+  @@map("cases")
+}
+
+model HealthRecordItem {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profileId      String   @map("profile_id") @db.Uuid
+  profile        Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  kind           String // CONDICAO_SINTOMA | MEDICAMENTO_CUIDADO
+  label          String
+  lastReportedAt DateTime @default(now()) @map("last_reported_at") @db.Timestamptz(6)
+
+  @@unique([profileId, kind, label])
+  @@map("health_record_items")
+}
+
+model Facility {
+  id           String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cnesCode     Int             @unique @map("cnes_code")
+  name         String
+  type         String // UBS | UPA | HOSPITAL | CAPS | FARMACIA
+  address      String
+  neighborhood String
+  cep          String?
+  city         String
+  /// Código IBGE do município com 6 dígitos (o mesmo usado pelo CNES). Ex.: 330490 = São Gonçalo.
+  ibgeCode     String          @map("ibge_code")
+  lat          Float
+  lng          Float
+  isPublic     Boolean         @map("is_public")
+
+  @@index([ibgeCode])
+  // A busca por CEP filtra primeiro por uma caixa em volta do ponto (latitude), antes de calcular as distâncias.
+  @@index([lat, lng])
+  @@map("facilities")
+}
+
+model GeocodeCache {
+  query     String   @id
+  lat       Float
+  lng       Float
+  label     String? // bairro devolvido pelo ViaCEP
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("geocode_cache")
+}
