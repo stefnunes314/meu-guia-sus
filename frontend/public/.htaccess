@@ -1,0 +1,19 @@
+# Hospedagem Apache (ex.: HostGator): o site é uma aplicação React de página única.
+# Endereços como /onde-ir e /carteira não existem como arquivo: o Apache entrega o index.html e o React mostra a página.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+  # Força HTTPS (o cookie de login é Secure).
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
+# Os arquivos de /assets têm o hash no nome: podem ficar em cache por muito tempo. O index.html não.
+<IfModule mod_headers.c>
+  <FilesMatch "^index\.html$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

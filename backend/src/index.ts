@@ -21,6 +21,12 @@ if (!config.sessionSecret) {
   }
   console.warn("[aviso] SESSION_SECRET ausente: usando um segredo temporário. Quem estiver logado precisará entrar de novo ao reiniciar.");
 }
+// SameSite=None sem Secure: o navegador descarta o cookie e o login nunca "pega". Melhor falhar na subida.
+if (config.cookieSameSite === "none" && !config.cookieSecure) {
+  console.error("[erro] COOKIE_SAMESITE=none exige COOKIE_SECURE=true (site em HTTPS).");
+  process.exit(1);
+}
+if (config.frontendOrigins.length) console.log(`[cors] front-end autorizado: ${config.frontendOrigins.join(", ")}`);
 if (!config.googleClientId) console.warn("[aviso] GOOGLE_CLIENT_ID ausente: o login com Google fica desativado.");
 
 const auth = createAuthDeps(prisma);

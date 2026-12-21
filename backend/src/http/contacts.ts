@@ -17,14 +17,15 @@ export interface ContactDeps {
   /** Token assinado que prova qual contato (navegador) está falando. Público diferente do token de login. */
   tokens: SessionTokens;
   cookieSecure: boolean;
+  cookieSameSite: "lax" | "none";
 }
 
 export function createContactDeps(overrides: Partial<ContactDeps> = {}): ContactDeps {
   const secret = config.sessionSecret || (config.isProduction ? "" : randomBytes(32).toString("hex"));
-  return { tokens: createJwtSessions(secret, ONE_YEAR, AUDIENCE), cookieSecure: config.cookieSecure, ...overrides };
+  return { tokens: createJwtSessions(secret, ONE_YEAR, AUDIENCE), cookieSecure: config.cookieSecure, cookieSameSite: config.cookieSameSite, ...overrides };
 }
 
-const cookieOptions = (deps: ContactDeps): CookieOptions => ({ httpOnly: true, sameSite: "lax", secure: deps.cookieSecure, path: "/" });
+const cookieOptions = (deps: ContactDeps): CookieOptions => ({ httpOnly: true, sameSite: deps.cookieSameSite, secure: deps.cookieSecure, path: "/" });
 
 export async function setContactCookie(res: Response, deps: ContactDeps, contactId: string) {
   res.cookie(CONTACT_COOKIE, await deps.tokens.issue(contactId), { ...cookieOptions(deps), maxAge: ONE_YEAR * 1000 });

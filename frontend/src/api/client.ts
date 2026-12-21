@@ -12,11 +12,17 @@ export class ApiError extends Error {
 }
 
 const GENERIC = "Não consegui falar com o servidor agora. Tente de novo em instantes.";
+/**
+ * Endereço da API quando ela fica em outro domínio (ex.: front na HostGator, API no Render).
+ * Vazio: mesma origem do site (desenvolvimento com o proxy do Vite, ou a imagem Docker que serve os dois).
+ */
+export const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) ?? "").replace(/\/+$/, "");
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, init);
+    // "include": o cookie de login vai junto mesmo com a API em outro domínio.
+    res = await fetch(`${API_URL}${path}`, { credentials: "include", ...init });
   } catch {
     throw new ApiError(GENERIC, 0);
   }
@@ -28,7 +34,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     } catch { /* corpo vazio */ }
     throw new ApiError(msg, res.status);
   }
-  return res.json() as Promise<T>;
+  try {
+    return (await res.json()) as T;
+  } catch {
+    // Resposta que não é JSON (por exemplo, o index.html quando a API não está publicada): nunca mostra o erro técnico.
+    throw new ApiError(GENERIC, res.status);
+  }
 }
 
 const json = (method: string, body: unknown): RequestInit => ({

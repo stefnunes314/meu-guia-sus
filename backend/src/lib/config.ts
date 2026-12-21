@@ -12,6 +12,13 @@ export const config = {
   isProduction: process.env.NODE_ENV === "production",
 
   cookieSecure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : process.env.NODE_ENV === "production",
+  /**
+   * "none" quando o front-end fica em outro site (ex.: HostGator) e a API no Render: sem isso o navegador não manda o cookie
+   * de login nas chamadas à API. Exige COOKIE_SECURE=true (HTTPS). Com front e API no mesmo endereço, deixe "lax".
+   */
+  cookieSameSite: (process.env.COOKIE_SAMESITE === "none" ? "none" : "lax") as "none" | "lax",
+  /** Endereços do front-end publicado em outro domínio (FRONTEND_URL; vírgula separa vários). Só eles podem chamar a API pelo navegador. */
+  frontendOrigins: (process.env.FRONTEND_URL ?? "").split(",").map((s) => s.trim().replace(/\/+$/, "")).filter(Boolean),
   /** Conexão do aplicativo com o PostgreSQL (no Supabase, o pooler na porta 6543). */
   databaseUrl: process.env.DATABASE_URL ?? "",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",

@@ -1,12 +1,12 @@
 # Dependências e builds
 node_modules
 dist
+hostgator.zip
 *.tsbuildinfo
 
 # Segredos e configuração local (o modelo versionado é o .env.example)
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
 
 

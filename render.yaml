@@ -1,0 +1,40 @@
+# Render Blueprint: um serviço só (API + site), construído pelo Dockerfile.
+# No Render: New > Blueprint > escolha este repositório. Os valores com "sync: false" são pedidos no painel.
+services:
+  - type: web
+    name: meu-guia-sus
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      # Banco (Supabase). DATABASE_URL: Transaction pooler (6543). DIRECT_URL: Session pooler (5432), usado nas migrações.
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: GEMINI_TIMEOUT_MS
+        value: "15000"
+      # ID do cliente OAuth do Google (público). O Render repassa as variáveis como build args,
+      # então VITE_GOOGLE_CLIENT_ID entra no JavaScript do site durante o build.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: VITE_GOOGLE_CLIENT_ID
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      # O Render serve tudo em HTTPS: o cookie de sessão pode (e deve) ser Secure.
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DEMO_MODE
+        value: "false"
+      # Front-end publicado em outro domínio (ex.: HostGator). Endereço do site, sem barra no final.
+      - key: FRONTEND_URL
+        sync: false
+      # "none" para o cookie de login ir do site (outro domínio) para a API.
+      - key: COOKIE_SAMESITE
+        value: none

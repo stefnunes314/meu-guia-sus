@@ -20,6 +20,7 @@ export interface AuthDeps {
   sessions: SessionTokens;
   /** Cookie `Secure` (só enviado por HTTPS). Ligado em produção. */
   cookieSecure: boolean;
+  cookieSameSite: "lax" | "none";
   /** Tentativas de login por IP a cada 15 minutos. */
   loginLimit?: number;
 }
@@ -33,6 +34,7 @@ export function createAuthDeps(prisma: PrismaClient, overrides: Partial<AuthDeps
     users: new PrismaUserRepository(prisma),
     sessions: createJwtSessions(secret, config.sessionTtlSeconds),
     cookieSecure: config.cookieSecure,
+    cookieSameSite: config.cookieSameSite,
     ...overrides,
   };
 }
@@ -41,7 +43,7 @@ const Body = z.object({ credential: z.string().min(1) });
 
 const cookieOptions = (deps: AuthDeps): CookieOptions => ({
   httpOnly: true, // o JavaScript do navegador não consegue ler o cookie
-  sameSite: "lax",
+  sameSite: deps.cookieSameSite,
   secure: deps.cookieSecure,
   path: "/",
 });

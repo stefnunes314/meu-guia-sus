@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 .PHONY: help setup install env dev dev-api dev-web test typecheck build check start \
-        db-up db-down schema-sql db-migrate db-deploy db-studio cnes-importar smoke clean \
+        db-up db-down schema-sql db-migrate db-deploy db-studio cnes-importar smoke clean site-hostgator \
         docker-up docker-up-local docker-down docker-logs
 
 help: ## Lista os comandos disponíveis
@@ -70,8 +70,14 @@ cnes-importar: ## Baixa o CNES do Brasil inteiro (~60 MB) e atualiza as unidades
 smoke: ## Testa o Gemini de verdade com 4 perguntas (precisa da chave)
 	npm run smoke:gemini
 
+site-hostgator: ## Gera hostgator.zip com o site para o public_html (precisa de config/.env.production com VITE_API_URL)
+	@grep -q '^VITE_API_URL=https://' config/.env.production 2>/dev/null || (echo "Crie config/.env.production com VITE_API_URL=https://... (endereço da API)"; exit 1)
+	npm run build -w frontend
+	rm -f hostgator.zip
+	cd frontend/dist && zip -qr -X ../../hostgator.zip . -x '.DS_Store' '*/.DS_Store'
+	@echo "Pronto: hostgator.zip. Envie e extraia o CONTEÚDO dentro do public_html (o .htaccess vai junto)."
 clean: ## Apaga os builds (dist). Não mexe em banco nem node_modules
-	rm -rf backend/dist frontend/dist
+	rm -rf backend/dist frontend/dist hostgator.zip
 
 # ---------- Docker (veja DOCKER.md) ----------
 COMPOSE := docker compose --env-file config/.env

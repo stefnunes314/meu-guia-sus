@@ -55,3 +55,9 @@ O banco já é Postgres e o contêiner não guarda arquivos, então dá para rod
 1. **Limite de requisições** fica na memória de cada processo. Para várias cópias, use Redis.
 
 O gargalo real é o Gemini (cota e latência). Para dezenas ou centenas de pessoas, uma cópia só é suficiente.
+## Publicar no Render
+
+O `render.yaml` na raiz descreve o serviço: Docker, health check em `/api/health` e as variáveis.
+No Render, use **New > Blueprint** e escolha o repositório. Preencha as variáveis pedidas (`DATABASE_URL`, `DIRECT_URL`,
+`GEMINI_API_KEY`, `GOOGLE_CLIENT_ID` e `VITE_GOOGLE_CLIENT_ID`). O `SESSION_SECRET` é gerado sozinho.
+Depois do primeiro deploy, adicione a URL `https://<serviço>.onrender.com` em "Origens JavaScript autorizadas" no Google Cloud Console.

@@ -1,4 +1,5 @@
 import express from "express";
+import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import path from "node:path";
@@ -8,6 +9,7 @@ import type { PrismaClient } from "@prisma/client";
 import { config } from "./lib/config.js";
 import type { AgentModel } from "./lib/model.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import { originGuard } from "./middleware/originGuard.js";
 import { chatRouter } from "./routes/chat.js";
 import { demoRouter } from "./routes/demo.js";
 import { facilitiesRouter } from "./routes/facilities.js";
@@ -28,6 +30,8 @@ export interface AppDeps {
   contacts?: ContactDeps;
   /** Habilita POST /api/demo/reset. */
   demoMode?: boolean;
+  /** Front-ends em outro domínio que podem chamar a API (padrão: FRONTEND_URL). */
+  frontendOrigins?: string[];
   /** Requisições de escrita por minuto, por IP. */
   writeLimitPerMinute?: number;
   log?: (event: string, data?: Record<string, unknown>) => void;
@@ -40,6 +44,10 @@ export function createApp(deps: AppDeps) {
   const auth = deps.auth ?? createAuthDeps(deps.prisma);
   const contacts = deps.contacts ?? createContactDeps();
   app.use(helmet({ contentSecurityPolicy: false }));
+  // Front-end publicado em outro domínio (ex.: HostGator). O de desenvolvimento usa o proxy do Vite e não precisa disso.
+  const origins = deps.frontendOrigins ?? [...config.frontendOrigins, ...(config.isProduction ? [] : ["http://localhost:5173"])];
+  app.use("/api", cors({ origin: origins, credentials: true }));
+  app.use("/api", originGuard(origins));
   app.use(express.json({ limit: "100kb" }));
 
   app.get("/api/health", (_req, res) => res.json({ status: "ok" }));

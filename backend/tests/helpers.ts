@@ -106,7 +106,7 @@ export function makeTestAuth(overrides: Partial<AuthDeps> = {}) {
   };
   const users = new PrismaUserRepository(prisma);
   const sessions = createJwtSessions("segredo-de-teste-com-mais-de-32-caracteres!", 3600);
-  const auth: AuthDeps = { verifier, users, sessions, cookieSecure: false, loginLimit: 1000, ...overrides };
+  const auth: AuthDeps = { verifier, users, sessions, cookieSecure: false, cookieSameSite: "lax", loginLimit: 1000, ...overrides };
 
   /** Cabeçalho Cookie de quem já fez login (sem passar pelo HTTP). */
   async function cookieFor(identity: GoogleIdentity = ANA) {
@@ -120,7 +120,7 @@ export function makeTestAuth(overrides: Partial<AuthDeps> = {}) {
  * App completo para testes. `asContact(contactId)` devolve o cabeçalho Cookie do navegador dono do contato,
  * e `userCookie()` o cookie de quem fez login com o Google.
  */
-export function makeTestApp(opts: { model?: AgentModel; geocoder?: Geocoder; demoMode?: boolean; writeLimitPerMinute?: number; auth?: AuthDeps } = {}) {
+export function makeTestApp(opts: { model?: AgentModel; geocoder?: Geocoder; demoMode?: boolean; writeLimitPerMinute?: number; auth?: AuthDeps; frontendOrigins?: string[] } = {}) {
   const t = makeTestAuth();
   const auth = opts.auth ?? t.auth;
   const contacts: ContactDeps = createContactDeps({
@@ -135,6 +135,7 @@ export function makeTestApp(opts: { model?: AgentModel; geocoder?: Geocoder; dem
     contacts,
     demoMode: opts.demoMode,
     writeLimitPerMinute: opts.writeLimitPerMinute ?? 1000,
+    frontendOrigins: opts.frontendOrigins,
   });
   const asContact = async (contactId: string) => `mgs_contact=${await contacts.tokens.issue(contactId)}`;
   const userCookie = (identity?: GoogleIdentity) => t.cookieFor(identity);
