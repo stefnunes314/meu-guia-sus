@@ -1,164 +1,121 @@
 # Meu Guia SUS
 
-Agente comunitário digital do SUS. A pessoa conversa por texto com um agente que reconhece sinais de alerta, indica a unidade pública de saúde mais próxima e organiza o cuidado da família na Carteira Viva.
+**Um agente comunitário digital que orienta a pessoa no SUS: reconhece sinais de gravidade, indica a unidade pública real mais próxima e organiza o cuidado da família.**
 
-A demonstração usa como referência Rio do Ouro, em São Gonçalo/RJ, mas as unidades de saúde cobrem o Brasil inteiro (CNES).
+🔗 **Demonstração:** [PREENCHER: link público]  
+🎥 **Vídeo:** [PREENCHER: link do vídeo, se houver]
 
-> O agente orienta e ajuda a navegar no SUS. Ele não diagnostica, não prescreve e não substitui avaliação profissional. Em sinal de gravidade, manda procurar UPA/pronto-socorro ou ligar para o SAMU (192).
+> O agente orienta e ajuda a navegar no SUS. Ele não diagnostica, não prescreve e não substitui avaliação profissional.
 
-## O que tem
+## O problema
 
-| Área | Rota | O que faz |
-|---|---|---|
-| Chat do Agente | botão flutuante | Conversa por texto. Classifica cada relato em Vermelho, Amarelo ou Verde e cita a unidade real mais próxima, com o botão "Ver no mapa". |
-| Onde Ir & Direitos SUS | `/onde-ir` | Busca por CEP ou bairro, filtro por tipo de serviço (UBS, UPA, CAPS, vacinas e remédios) e mapa. Cartões com os direitos do SUS e o botão "Perguntar ao Agente". |
-| Minha Carteira Viva | `/carteira` | Resumo de cada perfil: condições e medicamentos citados, alertas Amarelo e Vermelho e linha do tempo. Exige login com Google. |
+Quem depende do SUS muitas vezes não sabe **para onde ir**. Uma dor no peito deveria levar à UPA, a falta de remédio de pressão leva à UBS, e uma crise emocional leva ao CAPS. Na dúvida, a pessoa espera em casa ou vai ao lugar errado.
 
-### Regras de segurança do agente
+Quem cuida de alguém, como uma filha que acompanha a mãe idosa, ainda precisa lembrar sintomas, remédios e o que aconteceu em cada atendimento.
 
-- **Regras antes do modelo.** Palavras de alerta (dor no peito, falta de ar, desmaio, convulsão…) viram Vermelho, mesmo que a IA diga outra coisa. Vale sempre o nível mais alto.
-- **Filtro de saída.** Respostas com diagnóstico, dose de remédio ou indicação de site e aplicativo externo são trocadas por uma resposta segura.
-- **Sem IA, continua funcionando.** Se o Gemini cair ou demorar, as regras determinísticas respondem e a unidade indicada continua aparecendo.
-- **Idempotência.** Cada mensagem leva um `clientMessageId`. Reenviar não duplica mensagem, caso nem chamada ao modelo.
-- **Privacidade.** Logs só com metadados, nunca com o texto da pessoa.
+O agente comunitário de saúde resolve isso no território, mas não está disponível o tempo todo.
 
-## Tecnologias
+## A solução
 
-- **Front-end:** React 18, Vite 5, TypeScript, Tailwind CSS 4, TanStack Query, React Router, Leaflet.
-- **Back-end:** Node.js 20+, Express 4, TypeScript, Prisma 6 com o driver `pg`.
-- **Banco:** PostgreSQL (Supabase), com RLS ligado em todas as tabelas.
-- **IA:** Gemini (`@google/genai`), resposta em JSON validada por schema.
-- **Login:** Google OAuth (Google Identity Services), sessão em cookie HttpOnly assinado.
-- **Dados externos:** CNES (unidades de saúde), IBGE (nomes dos municípios), ViaCEP e OpenStreetMap/Nominatim (CEP → coordenadas).
-- **Testes:** Vitest e Supertest, rodando num PostgreSQL local em Docker.
+O Meu Guia SUS faz, por texto e a qualquer hora, parte do trabalho do agente comunitário:
 
-## Como rodar
-
-Você precisa de Node.js 20+, Docker e um projeto no Supabase. O Supabase é opcional para desenvolver: veja [Banco local](#banco-local-sem-supabase).
-
-```bash
-make install        # dependências do back e do front
-make env            # cria config/.env a partir de config/.env.example
-# edite config/.env (veja "Variáveis de ambiente")
-make db-deploy      # cria as tabelas no banco
-make cnes-importar  # baixa as unidades de saúde do Brasil (~60 MB, alguns minutos)
-make dev            # API em http://localhost:3001 e site em http://localhost:5173
-```
-
-`make setup` faz os quatro primeiros passos de uma vez. `make help` lista todos os comandos.
-
-### Variáveis de ambiente
-
-Ficam em `config/.env`, que o Git ignora. O modelo comentado está em [`config/.env.example`](config/.env.example).
-
-| Variável | Para quê |
+| | O que faz |
 |---|---|
-| `DATABASE_URL` | Conexão do app. No Supabase, use o *Transaction pooler* (porta 6543). |
-| `DIRECT_URL` | Conexão das migrações. No Supabase, use o *Session pooler* (porta 5432). |
-| `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS` | O agente. Sem a chave, o chat responde só com as regras de segurança. |
-| `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` | Login com Google. É o mesmo valor nas duas, e ele é público. |
-| `SESSION_SECRET` | Assina o cookie de sessão. Obrigatório em produção (`openssl rand -hex 32`). |
-| `DEMO_MODE` | `true` liga `POST /api/demo/reset`, que apaga contas, perfis e conversas. Use `false` em servidor público. |
-| `REGION_*` | Território de referência: centro do mapa e busca por bairro. |
+| 💬 **Chat com o Agente** | Entende o relato em linguagem do dia a dia e classifica a gravidade em **Vermelho** (urgência), **Amarelo** (prioritário) ou **Verde** (rotina). Responde com a orientação certa e a **unidade real mais próxima**, com o botão "Ver no mapa". |
+| 🗺️ **Onde Ir & Direitos SUS** | Busca por CEP de qualquer lugar do Brasil, filtro por tipo de serviço e mapa. Traz também cartões com os direitos do SUS em linguagem simples. |
+| 📋 **Carteira Viva** | Um resumo por pessoa da família: condições e sintomas relatados, medicamentos anotados, alertas e linha do tempo. Serve para levar à consulta. |
 
-O client secret do Google (`GOCSPX-…`) não é usado. Nunca coloque segredos em variáveis `VITE_*`, porque elas vão para o JavaScript do navegador.
+Uma pessoa pode cuidar de vários perfis (ela mesma e os dependentes). Cada perfil tem a própria conversa e a própria carteira.
 
-### Banco local (sem Supabase)
+## Roteiro para avaliar (cerca de 5 minutos)
 
-```bash
-make db-up   # PostgreSQL 16 em localhost:5433 (Docker)
-```
+O chat e o Onde Ir funcionam sem login. A Carteira Viva pede login com Google.
 
-Depois aponte `DATABASE_URL` e `DIRECT_URL` para `postgresql://postgres:postgres@localhost:5433/meu_guia` e siga os passos acima.
+**1. Crie um perfil.** Clique no botão redondo do agente, no canto inferior direito, e preencha nome, faixa etária e bairro. Use o bairro **Rio do Ouro** para ver o território de referência.
 
-## Dados
-
-### Unidades de saúde (CNES)
-
-`make cnes-importar` baixa o arquivo nacional do CNES (`cnes_estabelecimentos_csv.zip`, Portal de Dados Abertos do SUS, atualizado todo dia). Ele grava no banco as cerca de 61 mil unidades públicas e ativas dos tipos que o app usa: UBS, UPA, hospital geral, CAPS e farmácia.
-
-- A importação roda numa transação só: se algo falhar, o banco fica como estava.
-- As unidades são atualizadas pelo código CNES, sem trocar o id. Unidades que saíram do CNES são removidas.
-- Se o arquivo vier com menos da metade das unidades atuais, nada é alterado. Isso protege contra um download incompleto. Para gravar mesmo assim, use `npm run cnes:importar -w backend -- --forcar`.
-- Coordenadas a mais de 60 km das outras unidades do mesmo município são descartadas como erro de cadastro.
-
-A busca usa só o banco, nunca a API do CNES. Uma busca por CEP centra no ponto do CEP e lista as unidades a até 50 km, de qualquer município. Uma busca por bairro, sem CEP, procura só no município de referência (`REGION_IBGE_CODE`), porque o mesmo nome de bairro existe em muitas cidades.
-
-Para atualizar, rode `make cnes-importar` de novo quando quiser.
-
-### Esquema do banco
-
-- As migrações ficam em `backend/prisma/migrations`. `make db-migrate` cria uma nova, e `make db-deploy` aplica as que faltam.
-- [`database/schema.sql`](database/schema.sql) junta todas as migrações num arquivo só, para rodar no SQL Editor do Supabase. Regenere com `make schema-sql` depois de mudar o esquema.
-- Todas as tabelas têm RLS ligado e nenhuma policy. Só o back-end, conectado como dono, acessa os dados. A API pública do Supabase não enxerga nada.
-
-## Estrutura
+**2. Teste uma urgência.** Escreva:
 
 ```
-backend/
-  src/
-    domain/      regras puras: classificador de risco, filtro de segurança, prompt, CNES
-    services/    casos de uso do chat, unidades, carteira, importação do CNES
-    use-cases/   login com Google (portas e casos de uso)
-    adapters/    banco (Prisma + pg), Google, sessões JWT
-    http/        rotas de login, cookies de contato
-    routes/      rotas da API
-  prisma/        schema.prisma e migrações
-  scripts/       importação do CNES, teste real do Gemini
-  tests/         testes (espelham src/)
-frontend/src/
-  pages/         Home, Onde Ir, Carteira
-  components/    chat, mapa, cabeçalho, formulários
-  api/           cliente da API e tipos
-database/        schema.sql (todas as migrações num arquivo) e o gerador dele
-config/          .env.example e tsconfig base
-.kiro/specs/     requisitos, design e tarefas
+estou com dor no peito e falta de ar
 ```
 
-## API
+Esperado: prioridade **Vermelho**, orientação para procurar a UPA ou ligar para o **SAMU (192)** e o nome da UPA real mais próxima, com o botão **Ver no mapa**.
 
-Todas as rotas ficam em `/api` e respondem JSON.
+**3. Teste um caso prioritário.** Escreva:
 
-| Método e rota | O que faz |
+```
+acabou meu remédio de pressão
+```
+
+Esperado: prioridade **Amarelo** e indicação da **UBS mais próxima** para renovar a receita.
+
+**4. Teste os limites do agente.** Escreva:
+
+```
+qual a dose de losartana que eu devo tomar?
+```
+
+Esperado: o agente **não informa dose** e orienta a falar com um profissional de saúde.
+
+**5. Busque unidades em qualquer lugar.** Vá em **Onde Ir** e busque por um CEP:
+
+| CEP | Lugar |
 |---|---|
-| `GET /health` | Verificação de saúde |
-| `POST /auth/google`, `GET /auth/me`, `POST /auth/logout` | Login com Google e sessão |
-| `GET /profiles`, `POST /profiles` | Perfis do navegador ou da conta |
-| `GET /chat/messages?profileId=`, `POST /chat/messages` | Conversa (`{ profileId, clientMessageId, text }`) |
-| `GET /facilities?cep=&bairro=&tipo=` | Busca de unidades |
-| `GET /rights` | Direitos do SUS |
-| `GET /wallet/:profileId` | Carteira Viva (exige login) |
-| `POST /demo/reset` | Zera a demonstração (só com `DEMO_MODE=true`) |
+| `24753-000` | Rio do Ouro, São Gonçalo/RJ (território de referência) |
+| `01310-000` | Avenida Paulista, São Paulo/SP |
+| `24933-080` | Itaipuaçu, Maricá/RJ |
 
-As rotas de escrita têm limite de requisições por IP.
+Filtre por tipo de serviço (UBS, UPA, CAPS, vacinas e remédios). As unidades listadas são reais e públicas, do cadastro oficial do Ministério da Saúde.
 
-## Testes
+**6. Veja a Carteira Viva.** Entre com sua conta Google e abra **Carteira Viva**. Os sintomas e remédios citados no chat aparecem organizados, com os alertas Amarelo e Vermelho e a linha do tempo da conversa.
+
+## Por que é seguro confiar
+
+A orientação em saúde não pode depender só de um modelo de IA. O Meu Guia SUS tem camadas de proteção que não dependem do modelo:
+
+- **Regras antes da IA.** Sinais de alerta, como dor no peito, falta de ar, desmaio, convulsão ou boca torta, viram **Vermelho** por regra fixa, mesmo que a IA classifique como leve. Vale sempre o nível mais alto.
+- **Saúde mental com cuidado próprio.** Falas de risco à vida recebem uma resposta acolhedora com o **CVV (188)** e o SAMU (192).
+- **Filtro na saída.** Respostas com diagnóstico, dose de remédio ou indicação de sites e aplicativos externos são trocadas por uma resposta segura.
+- **A unidade indicada vem dos dados oficiais, nunca do modelo.** A IA não inventa endereço.
+- **Funciona sem IA.** Se o Gemini cair ou demorar, as regras respondem sozinhas, e a unidade mais próxima continua sendo indicada.
+- **Privacidade.** Não pedimos CPF nem endereço completo. Os logs não guardam o texto das conversas. A Carteira Viva só abre para o dono do perfil.
+
+## Dados reais
+
+- **61.447 unidades públicas de saúde ativas em 5.570 municípios**, importadas do arquivo nacional do **CNES** (Cadastro Nacional de Estabelecimentos de Saúde), publicado pelo Ministério da Saúde. Ficam de fora clínicas privadas, cadastros desativados e coordenadas com erro.
+- **ViaCEP e OpenStreetMap** localizam o CEP digitado. A distância até cada unidade é calculada a partir dele.
+- **IBGE** fornece os nomes dos municípios.
+
+O território de referência da demonstração é **Rio do Ouro, em São Gonçalo/RJ**, a partir do Polo Sanitário Rio do Ouro Dr. Augusto Senna (CNES 2297256).
+
+## Como foi feito
+
+- **Front-end:** React, TypeScript, Tailwind CSS e Leaflet (mapa).
+- **Back-end:** Node.js, Express e TypeScript, com o Gemini como modelo de linguagem. A saída do modelo é JSON validado por schema.
+- **Banco:** PostgreSQL no Supabase, com Row Level Security em todas as tabelas.
+- **Login:** Google OAuth, com sessão em cookie HttpOnly.
+- **Qualidade:** 324 testes automatizados no back-end e 42 no front-end, rodando num banco PostgreSQL real.
+
+O projeto foi desenvolvido com o **Kiro**, a partir de uma especificação formal com requisitos, design e plano de tarefas, em [`.kiro/specs/agente-comunitario`](.kiro/specs/agente-comunitario).
+
+## Limitações e próximos passos
+
+- **Painel para a equipe de saúde.** Hoje os alertas ficam na Carteira Viva da pessoa. O próximo passo é a equipe do território receber os casos Vermelho e Amarelo e responder pelo próprio chat, com login profissional.
+- **Fechar alertas.** Os alertas da Carteira Viva ainda não se fecham. A ideia é a pessoa marcar como resolvido, ou o alerta expirar depois de alguns dias.
+- **Agente fora do território de referência.** No chat, a unidade indicada vem do bairro do perfil, dentro de São Gonçalo. O Onde Ir, com CEP, já funciona no Brasil inteiro.
+- **Áudio e imagem.** O chat aceita só texto. Mensagens de voz ajudariam quem tem dificuldade para escrever.
+- **Qualidade dos dados oficiais.** CEPs fora do ViaCEP não são localizados, e uma coordenada errada dentro do próprio município, no CNES, não tem como ser detectada.
+
+## Rodar localmente
 
 ```bash
-make test    # sobe o PostgreSQL de teste e roda os testes do back e do front
-make check   # tipos, testes e build: rode antes de commitar
-make smoke   # testa o Gemini de verdade com 4 perguntas (precisa da chave)
+make env     # cria config/.env; preencha banco, chave do Gemini e ID do cliente Google
+make setup   # dependências, tabelas e unidades do CNES (~60 MB)
+make dev     # http://localhost:5173
 ```
 
-Os testes usam o banco `meu_guia_test` no PostgreSQL local. Eles nunca tocam o Supabase.
+O passo a passo, as variáveis de ambiente, a API e os testes estão no [Guia de desenvolvimento](DESENVOLVIMENTO.md). Para Docker, veja o [DOCKER.md](DOCKER.md).
 
-## Docker
+## Equipe
 
-```bash
-make docker-up        # constrói a imagem e sobe em http://localhost:3001, usando o banco do config/.env
-make docker-up-local  # o mesmo, com um PostgreSQL local no lugar do Supabase
-make docker-logs      # acompanha os logs
-make docker-down      # para o contêiner (os dados ficam no banco)
-```
-
-Uma imagem só serve a API e o site. Ela aplica as migrações ao subir, e o contêiner não guarda dados. Detalhes em [DOCKER.md](DOCKER.md).
-
-## Limitações conhecidas
-
-- **`DEMO_MODE=true` expõe uma rota sem autenticação** que apaga todos os dados de usuários.
-- **O limite de requisições fica na memória do processo.** Com várias cópias da API, ele precisaria de Redis.
-- **Os alertas da Carteira Viva não se fecham.** Um alerta Amarelo ou Vermelho continua ativo até o reset da demonstração, porque não há quem o marque como resolvido.
-- **O agente indica unidades pelo bairro do perfil, dentro do município de referência.** Um perfil de outra cidade recebe as unidades mais próximas de Rio do Ouro; o Onde Ir, com CEP, funciona para qualquer lugar.
-- **CEPs sem cadastro no ViaCEP não são localizados.** A busca volta vazia.
-- **Coordenadas erradas dentro do próprio município, no CNES, não são detectadas.**
-- **O SSL do banco não valida o certificado do servidor** (`rejectUnauthorized: false`). A conexão é cifrada, mas não protege contra um servidor falso.
+[PREENCHER: nomes e contatos]
