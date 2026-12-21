@@ -35,8 +35,9 @@ const auth = createAuthDeps(prisma);
 const log = (event: string, data?: Record<string, unknown>) => console.log(`[${event}]`, JSON.stringify(data ?? {}));
 
 
-const server = createApp({ prisma, model, geocoder: createGeocoder(prisma), auth, demoMode: config.demoMode, log }).listen(config.port, () => {
-  console.log(`API em http://localhost:${config.port}`);
+const server = createApp({ prisma, model, geocoder: createGeocoder(prisma, fetch, log), auth, demoMode: config.demoMode, log }).listen(config.port, () => {
+  // Sem host no listen, o Node aceita conexões de qualquer endereço (0.0.0.0): funciona igual no Render e na sua máquina.
+  console.log(`API ouvindo na porta ${config.port}`);
 });
 
 // Encerramento limpo (docker stop, deploy): para de aceitar conexões e devolve as do banco antes de sair.
