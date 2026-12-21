@@ -2,8 +2,7 @@
 
 **Um agente comunitário digital que orienta a pessoa no SUS: reconhece sinais de gravidade, indica a unidade pública real mais próxima e organiza o cuidado da família.**
 
-🔗 **Demonstração:** [PREENCHER: link público]  
-🎥 **Vídeo:** [PREENCHER: link do vídeo, se houver]
+🔗 **Demonstração:**  https://stefaninascimento1797011245939.2522006.meusitehostgator.com.br/onde-ir?busca=24440-225
 
 > O agente orienta e ajuda a navegar no SUS. Ele não diagnostica, não prescreve e não substitui avaliação profissional.
 
