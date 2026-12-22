@@ -20,7 +20,7 @@ export async function resetDb() {
 
 /** Cria um perfil. Com `owner`, o contato já pertence à conta Google (como depois do login); sem, é anônimo (cookie). */
 export async function makeProfile(
-  overrides: Partial<{ name: string; relation: string; bond: string; neighborhood: string; owner: GoogleIdentity; contactId: string }> = {},
+  overrides: Partial<{ name: string; relation: string; bond: string; neighborhood: string; cep: string | null; owner: GoogleIdentity; contactId: string }> = {},
 ) {
   let contactId = overrides.contactId;
   if (!contactId) {
@@ -42,7 +42,7 @@ export async function makeProfile(
       bond: overrides.bond ?? "Mãe",
       ageGroup: "Idoso (60 ou mais)",
       neighborhood: overrides.neighborhood ?? "Rio do Ouro",
-      cep: "24753-000",
+      cep: overrides.cep === undefined ? "24753-000" : overrides.cep,
     },
   });
 }
@@ -142,4 +142,4 @@ export function makeTestApp(opts: { model?: AgentModel; geocoder?: Geocoder; dem
   return { app, asContact, userCookie, auth, contacts };
 }
 
-export const NEW_PROFILE = { name: "Ana", relation: "TITULAR", ageGroup: "Adulto (18 a 59)", neighborhood: "Rio do Ouro" } as const;
+export const NEW_PROFILE = { name: "Ana", relation: "TITULAR", ageGroup: "Adulto (18 a 59)", neighborhood: "Rio do Ouro", cep: "24753-000" } as const;

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeModel, makeFacility, makeProfile, modelOutput, prisma, resetDb, uid } from "../helpers.js";
 import { handleMessage } from "../../src/services/messageService.js";
+import type { Geocoder } from "../../src/services/geocoder.js";
 
 beforeEach(resetDb);
 
@@ -139,5 +140,31 @@ describe("o agente indica unidades reais e não manda a pessoa para fora do site
     await send(model, p.id, "onde tomo vacina?");
     const saved = await prisma.message.findFirstOrThrow({ where: { profileId: p.id, author: "AGENTE", serviceType: { not: null } } });
     expect(saved.serviceType).toBe("UBS");
+  });
+});
+describe("o agente usa o CEP do perfil", () => {
+  const at = (lat: number, lng: number): Geocoder => ({ locateCep: async () => ({ lat, lng, neighborhood: null }) });
+  it("perfil de outra cidade recebe a unidade perto do CEP dele, não a de Rio do Ouro", async () => {
+    await seedRegion();
+    await makeFacility({ name: "UPA Itaipuacu", type: "UPA", neighborhood: "Itaipuacu", city: "Maricá", ibgeCode: "330270", lat: -22.9668, lng: -42.9137 });
+    const p = await makeProfile({ neighborhood: "Jardim Atlântico", cep: "24933-080" });
+    const { model, calls } = fakeModel(modelOutput({ priority: "VERDE", reply: "Procure ajuda agora." }));
+    const { messages } = await handleMessage({ prisma, model, geocoder: at(-22.9694, -42.9118) }, { profileId: p.id, clientMessageId: uid(), text: "estou com dor no peito" });
+    expect(calls[0].nearby?.[0].name).toBe("UPA Itaipuacu");
+    expect(messages[1].text).toContain("UPA ou hospital mais próximo: UPA Itaipuacu");
+  });
+  it("CEP que não se localiza cai no bairro do perfil", async () => {
+    await seedRegion();
+    const p = await makeProfile({ neighborhood: "Rio do Ouro", cep: "24753-000" });
+    const { model, calls } = fakeModel(modelOutput());
+    await handleMessage({ prisma, model, geocoder: { locateCep: async () => null } }, { profileId: p.id, clientMessageId: uid(), text: "onde tem UBS perto?" });
+    expect(calls[0].nearby?.[0].name).toBe("Polo Sanitario Rio do Ouro");
+  });
+  it("se o modelo já citou uma das unidades reais, a indicação não se repete", async () => {
+    await seedRegion();
+    const p = await makeProfile();
+    const { model } = fakeModel(modelOutput({ reply: "Vá à USF Hiparco Ferreira, que fica perto." }));
+    const { messages } = await send(model, p.id, "onde tem UBS perto?");
+    expect(messages[1].text).not.toContain("UBS mais próxima:");
   });
 });

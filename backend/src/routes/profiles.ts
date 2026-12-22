@@ -13,7 +13,7 @@ const Body = z
     bond: z.string().trim().max(30).optional(),
     ageGroup: z.enum(AGE_GROUPS),
     neighborhood: z.string().trim().min(2).max(60),
-    cep: z.string().trim().regex(/^\d{5}-?\d{3}$/).optional().or(z.literal("").transform(() => undefined)),
+    cep: z.string().trim().regex(/^\d{5}-?\d{3}$/, "Confira o CEP: são 8 números."),
   })
   .refine((b) => b.relation === "TITULAR" || !!b.bond, { path: ["bond"], message: "Informe o vínculo." });
 

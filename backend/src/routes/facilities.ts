@@ -6,7 +6,6 @@ import { searchFacilities, type SearchDeps } from "../services/facilityService.j
 
 const Query = z.object({
   cep: z.string().max(20).optional(),
-  bairro: z.string().max(80).optional(),
   tipo: z.enum(["UBS", "UPA", "CAPS", "VACINAS_REMEDIOS"]).optional(),
 });
 

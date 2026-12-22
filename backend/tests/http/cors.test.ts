@@ -10,7 +10,7 @@ beforeEach(resetDb);
 
 const FRONT = "https://meuguiasus.com.br";
 const app = () => makeTestApp({ frontendOrigins: [FRONT] }).app;
-const profile = { name: "Ana", relation: "TITULAR", ageGroup: "Adulto (18 a 59)", neighborhood: "Rio do Ouro" };
+const profile = { name: "Ana", relation: "TITULAR", ageGroup: "Adulto (18 a 59)", neighborhood: "Rio do Ouro", cep: "24753-000" };
 
 describe("front-end em outro domínio (CORS)", () => {
   it("o front autorizado recebe a liberação com cookies", async () => {

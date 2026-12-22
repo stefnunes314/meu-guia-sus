@@ -15,7 +15,7 @@ export interface NewProfile {
   bond?: string;
   ageGroup: (typeof AGE_GROUPS)[number];
   neighborhood: string;
-  cep?: string;
+  cep: string;
 }
 
 export const toProfileDto = (p: Profile) => ({
@@ -64,7 +64,7 @@ export async function createProfile(prisma: PrismaClient, who: { contactId: stri
         bond: input.relation === "DEPENDENTE" ? input.bond || "Outro" : null,
         ageGroup: input.ageGroup,
         neighborhood: input.neighborhood,
-        cep: input.cep || null,
+        cep: input.cep,
       },
     });
     await tx.message.create({ data: { profileId: p.id, author: "AGENTE", text: WELCOME } });

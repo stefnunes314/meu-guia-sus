@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { PrismaClient } from "@prisma/client";
 import { asyncHandler as a } from "../lib/async.js";
 import type { AgentModel } from "../lib/model.js";
+import type { Geocoder } from "../services/geocoder.js";
 import { handleMessage, toDto } from "../services/messageService.js";
 import { resolveContact, type ContactContext } from "../http/contacts.js";
 import { assertOwnsProfile } from "../services/profileService.js";
@@ -15,7 +16,7 @@ const SendBody = z.object({
 });
 
 
-export function chatRouter(deps: ContactContext & { prisma: PrismaClient; model: AgentModel; log?: (e: string, d?: Record<string, unknown>) => void }) {
+export function chatRouter(deps: ContactContext & { prisma: PrismaClient; model: AgentModel; geocoder?: Geocoder; log?: (e: string, d?: Record<string, unknown>) => void }) {
   const r = Router();
   const { prisma } = deps;
   /** Só o dono do perfil (o navegador que o criou) conversa nele. */

@@ -4,6 +4,7 @@ import { applySafety } from "../domain/safetyFilter.js";
 import { withNearest, type NearbyUnit } from "../domain/locator.js";
 import { inferNeed, resolveNeed } from "../domain/serviceNeed.js";
 import { nearestUnits } from "./facilityService.js";
+import type { Geocoder } from "./geocoder.js";
 import { FALLBACK_REPLY, LOCATOR_LEAD, YELLOW_FALLBACK } from "../domain/messages.js";
 import { priorityRank, type Priority } from "../domain/types.js";
 import type { AgentModel, ModelOutput } from "../lib/model.js";
@@ -42,6 +43,8 @@ export interface MessageInput {
 export interface Deps {
   prisma: PrismaClient;
   model: AgentModel;
+  /** Localiza o CEP do perfil para indicar as unidades mais próximas. Sem ele, usa o bairro. */
+  geocoder?: Geocoder;
   log?: (event: string, data?: Record<string, unknown>) => void;
 }
 
@@ -125,7 +128,7 @@ async function processMessage(deps: Deps, profile: Profile, citizen: Message, in
   // 3) Unidades reais perto da pessoa. Vão para o modelo (que só pode indicar estas) e, depois, para a resposta.
   const rulesFirst = classifyByRules(text);
   const needBefore = inferNeed(rulesFirst.priority, text);
-  const nearbyBefore: NearbyUnit[] | undefined = needBefore ? await nearestUnits(prisma, profile.neighborhood, needBefore) : undefined;
+  const nearbyBefore: NearbyUnit[] | undefined = needBefore ? await nearestUnits(deps, profile, needBefore) : undefined;
 
   // 4) Modelo. Qualquer falha (rede, tempo, JSON inválido) cai nas regras determinísticas.
   let out: ModelOutput | null = null;
@@ -147,7 +150,7 @@ async function processMessage(deps: Deps, profile: Profile, citizen: Message, in
 
   // 6) Qual unidade indicar. Vem dos dados reais (nunca do modelo) e acompanha sempre a orientação.
   const need = resolveNeed(priority, text, out?.suggestedServiceType);
-  const units = !need ? [] : need === needBefore && nearbyBefore ? nearbyBefore : await nearestUnits(prisma, profile.neighborhood, need);
+  const units = !need ? [] : need === needBefore && nearbyBefore ? nearbyBefore : await nearestUnits(deps, profile, need);
 
   // 7) Resposta, sempre passando pelo filtro de segurança.
   let replyText: string;

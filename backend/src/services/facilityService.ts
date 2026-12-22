@@ -117,10 +117,22 @@ export async function searchFacilities(deps: SearchDeps, params: SearchParams): 
   }
   return { center, facilities: await nearby(deps.prisma, center, types), notice };
 }
-/** Unidades públicas mais próximas do bairro do perfil, para a conversa. Só consulta o banco (rápido, sem serviços externos). */
-export async function nearestUnits(prisma: PrismaClient, neighborhood: string, need: NeedFilter, limit = 3): Promise<NearbyUnit[]> {
-  const found = await searchFacilities({ prisma, geocoder: { locateCep: async () => null } }, { bairro: neighborhood, tipo: need });
-  return found.facilities.slice(0, limit).map((f) => ({
+/**
+ * Unidades públicas mais próximas da pessoa, para a conversa. Usa o CEP do perfil (o mesmo ponto que o Onde Ir usaria);
+ * perfis antigos, sem CEP, caem no bairro dentro do município de referência.
+ */
+export async function nearestUnits(
+  deps: { prisma: PrismaClient; geocoder?: Geocoder },
+  profile: { neighborhood: string; cep: string | null },
+  need: NeedFilter,
+  limit = 3,
+): Promise<NearbyUnit[]> {
+  const cep = profile.cep?.replace(/\D/g, "");
+  const loc = cep?.length === 8 && deps.geocoder ? await deps.geocoder.locateCep(cep) : null;
+  const facilities = loc
+    ? await nearby(deps.prisma, { lat: loc.lat, lng: loc.lng }, TYPES_BY_NEED[need])
+    : (await searchFacilities({ prisma: deps.prisma, geocoder: { locateCep: async () => null } }, { bairro: profile.neighborhood, tipo: need })).facilities;
+  return facilities.slice(0, limit).map((f) => ({
     name: f.name,
     type: f.type,
     address: f.address,

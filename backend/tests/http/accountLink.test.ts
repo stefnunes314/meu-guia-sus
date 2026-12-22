@@ -8,7 +8,7 @@ type Browser = ReturnType<typeof request.agent>;
 
 const login = (browser: Browser, credential = "valid-ana") => browser.post("/api/auth/google").send({ credential });
 const names = async (browser: Browser) => (await browser.get("/api/profiles")).body.profiles.map((p: { name: string }) => p.name);
-const dependent = (name: string) => ({ name, relation: "DEPENDENTE", bond: "Mãe", ageGroup: "Idoso (60 ou mais)", neighborhood: "Rio do Ouro" });
+const dependent = (name: string) => ({ name, relation: "DEPENDENTE", bond: "Mãe", ageGroup: "Idoso (60 ou mais)", neighborhood: "Rio do Ouro", cep: "24753-000" });
 
 describe("login ligado aos perfis", () => {
   it("perfis criados antes do login passam a ser da conta e aparecem em outro navegador", async () => {

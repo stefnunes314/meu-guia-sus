@@ -33,8 +33,8 @@ export function describeNearest(units: NearbyUnit[], need: ServiceNeed): string 
 /** Acrescenta a unidade à resposta, a menos que ela já tenha sido citada pelo nome. */
 export function withNearest(reply: string, units: NearbyUnit[], need: ServiceNeed | null): string {
   if (!need) return reply;
-  const first = units[0];
-  if (first && normalize(reply).includes(normalize(first.name))) {
+  const cited = units.some((u) => normalize(reply).includes(normalize(u.name)));
+  if (cited) {
     // A unidade já foi citada. Só falta apontar o mapa, se a resposta ainda não fez isso.
     return normalize(reply).includes("onde ir") ? reply : `${reply}\n\n${MAP_HINT}`;
   }

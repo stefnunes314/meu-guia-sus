@@ -68,9 +68,9 @@ describe("POST /api/profiles", () => {
     const agent = request.agent(app);
     await agent.post("/api/profiles").send(NEW_PROFILE);
     for (let i = 0; i < 9; i++) {
-      expect((await agent.post("/api/profiles").send({ name: `Dep ${i}`, relation: "DEPENDENTE", bond: "Outro", ageGroup: "Criança (0 a 11)", neighborhood: "Rio do Ouro" })).status).toBe(201);
+      expect((await agent.post("/api/profiles").send({ name: `Dep ${i}`, relation: "DEPENDENTE", bond: "Outro", ageGroup: "Criança (0 a 11)", neighborhood: "Rio do Ouro", cep: "24753-000" })).status).toBe(201);
     }
-    const extra = await agent.post("/api/profiles").send({ name: "Mais um", relation: "DEPENDENTE", bond: "Outro", ageGroup: "Criança (0 a 11)", neighborhood: "Rio do Ouro" });
+    const extra = await agent.post("/api/profiles").send({ name: "Mais um", relation: "DEPENDENTE", bond: "Outro", ageGroup: "Criança (0 a 11)", neighborhood: "Rio do Ouro", cep: "24753-000" });
     expect(extra.status).toBe(409);
   });
 
@@ -90,11 +90,13 @@ describe("POST /api/profiles", () => {
     expect(await prisma.contact.count()).toBe(0);
   });
 
-  it("CEP vazio é aceito (opcional)", async () => {
+  it("CEP é obrigatório: é por ele que o agente acha a unidade mais próxima", async () => {
     const { app } = makeTestApp();
-    const res = await request(app).post("/api/profiles").send({ ...NEW_PROFILE, cep: "" });
-    expect(res.status).toBe(201);
-    expect(res.body.profile.cep).toBeNull();
+    for (const cep of [undefined, ""]) {
+      const res = await request(app).post("/api/profiles").send({ ...NEW_PROFILE, cep });
+      expect(res.status).toBe(400);
+    }
+    expect(await prisma.profile.count()).toBe(0);
   });
 
   it("cookie de contato que não existe mais: cria um contato novo em vez de falhar", async () => {
